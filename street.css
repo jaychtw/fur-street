@@ -43,7 +43,7 @@ body[data-page=floor] #scenery::after{background:linear-gradient(#36261494,#1723
 .tools>div{gap:12px}
 .manual{border-radius:50px;gap:9px;font-size:15px;padding:0 17px}
 .mast{text-align:center;color:var(--ink)}
-.mast h1{font-size:clamp(64px,min(8.35vw,12.3vh),122px);line-height:1;letter-spacing:-.06em;transform:rotate(-2deg);margin:0 0 .12em}
+.mast h1{font-size:clamp(64px,min(8.35vw,12.3vh),122px);line-height:1;letter-spacing:-.033em;word-spacing:.035em;transform:rotate(-2deg);margin:0 0 .12em}
 .logo{white-space:nowrap;font-weight:900;font-variation-settings:"SOFT" 75,"WONK" 1}
 .mast .logo{color:#173a32;text-shadow:0 .035em #fff1c7,0 .066em #713915,0 .085em .08em #4c2c1044;-webkit-text-stroke:.066em #fff1c7;paint-order:stroke fill}
 .mast .logo span{color:#a83e22}
@@ -132,7 +132,7 @@ body[data-page=floor] #scenery::after{background:linear-gradient(#36261494,#1723
 .topbar,.topbar>div,.clock,.quotes,.symbol,.newsbadge,#wire,.instrument,.instrumentText,.controls,.basis,.ticket,.subhead,.trader,.next,.split,.balance,.lab,.labacts,.lab label,.logentry,#assetName{display:flex;align-items:center}
 .topbar{gap:24px;min-height:62px;padding:8px 18px}
 .brand{margin-right:auto}
-.brand .logo{font-size:clamp(24px,2.8vw,36px);letter-spacing:-.055em;line-height:1}
+.brand .logo{font-size:clamp(24px,2.8vw,36px);letter-spacing:-.035em;line-height:1}
 .brand .logo span{color:var(--gold)}
 .clock{gap:18px}.clock span{color:#fff4cd;font-size:16px;font-weight:900;line-height:1.15}.clock small{display:block;color:var(--dull);font-size:12px}
 #time{font-size:30px;letter-spacing:.02em;line-height:1;color:#ffdb8d}
@@ -297,9 +297,9 @@ button.holdings{min-height:43px;flex:1;padding:5px;border-top:1px solid #e6eaca1
   #tape{grid-template-columns:1fr;height:124px}.logentry{font-size:13px}
 }
 @media(max-width:630px){
-  .brand{display:none}.clock{margin-right:auto}.clock small{font-size:11px}
+  .topbar>.brand{display:none}.clock{margin-right:auto;white-space:nowrap}.clock small{font-size:11px}
   .controls{width:100%}.instrumentText{justify-content:center;width:100%}
-  .toptools .lang,.toptools [data-do=sound]{display:none}
+  .toptools .lang,.toptools [data-do=sound]{display:none}.topbar{justify-content:space-between}
   .seg .icon{display:none}.ticket{flex-direction:column;gap:8px}
   .desk button{min-height:48px;padding:4px 1px}.desk strong{font-size:15px}.desk span{font-size:12px;margin-top:2px}
   .seg button{min-height:29px}
@@ -386,3 +386,12 @@ input[type=checkbox]{height:22px;width:22px;flex:none}
   .shifts button{min-height:41px;padding-block:3px}.startActions>.primary{min-height:46px;padding-block:4px}
 }
 .reduce *,.reduce *::before,.reduce *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+
+@media(max-width:350px){
+  .topbar{gap:3px;padding-inline:4px}.clock{gap:4px}.clock span{font-size:11px}
+  .toptools{gap:3px}.playback .seg button{padding-inline:3px}
+}
+@media(max-height:740px) and (max-width:630px){
+  #plot{height:150px}.symbol .goods{height:24px;width:28px}#floor{gap:7px}
+  .desk button{min-height:45px}.pool{padding-block:4px 0}
+}

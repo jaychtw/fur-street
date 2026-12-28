@@ -62,7 +62,7 @@ const btn = (a,label,k,cls='tool') => `<button class="${cls}" data-do="${a}" tit
 const badge = i => `<span class="goods" aria-hidden="true">${produceIcon(i)}</span>`;
 const tabs = (act,values,on,labels) => `<div class="seg">${values.map((v,j)=>`<button data-do="${act}" data-v="${v}" aria-pressed="${v===on}">${labels[j]}</button>`).join('')}</div>`;
 const soundButton = () => btn('sound',sound?txt('Mute sounds','關閉音效'):txt('Enable sounds','開啟音效'), sound?'sound':'quiet');
-const langButton = () => `<button class="tool lang" data-do="language" lang="${zh?'en':'zh-TW'}" title="${txt('繁體中文','English')}">${txt('繁','EN')}</button>`;
+const langButton = () => `<button class="tool lang" data-do="language" lang="${zh?'en':'zh-TW'}" title="${txt('繁體中文','English')}">${txt('ZH','EN')}</button>`;
 function applyPrefs() {
   document.documentElement.lang=zh?'zh-TW':'en';
   document.body.classList.toggle('reduce', reduce);
@@ -426,10 +426,10 @@ function modal(kind) {
   sheet.scrollTop=0;
   $('sheetTitle').focus({preventScroll:true});
 }
-function dismiss() {
+function dismiss(now=performance.now()) {
   overlay='';
   if(sheet.open)sheet.close();
-  lastFrame=performance.now();
+  lastFrame=now;
 }
 function begin(next=false) {
   if(next) {
@@ -465,7 +465,7 @@ function frame(now) {
     if(phase==='pre'){
       countdown-=dt;
       if(countdown<=0) {
-        dismiss();phase='trade';fx('open');paint();
+        dismiss(now);phase='trade';fx('open');paint();
         line('announce',txt('Market open','開始交易'));
       } else line('timer',Math.ceil(countdown));
     } else if(phase==='trade'&&!overlay) {

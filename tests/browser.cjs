@@ -15,6 +15,7 @@ async function exercise(browser, width, height, locale, sandbox) {
   // Step requestAnimationFrame deterministically while keeping normal DOM timers.
   await page.addInitScript(()=>{
     let frame,clock=0;
+    Object.defineProperty(performance,"now",{value:()=>clock});
     const raf=window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame=fn=>{
       if(fn.name==='frame') {frame=fn;return 1;}
@@ -32,7 +33,7 @@ async function exercise(browser, width, height, locale, sandbox) {
   const act=(key,v)=>page.locator('[data-do="'+key+'"]'+(v===undefined?'':'[data-v="'+v+'"]')).filter({visible:true}).first().click();
   const step=s=>page.evaluate(x=>window.marketTime(x),s);
   async function proof(label) {
-    if(width!==1440 && width!==390)return;
+    if(!((width===1440&&label==='settlement') || (width===390&&label==='exchange') || (width===320&&label==='exchange') || (width===1024&&label==='lobby')))return;
     await page.waitForTimeout(320);
     const session=await page.context().newCDPSession(page);
     const {data}=await session.send('Page.captureScreenshot',{format:'webp',quality:56,clip:{x:0,y:0,width,height,scale:width>800?.71:1}});
@@ -63,6 +64,7 @@ async function exercise(browser, width, height, locale, sandbox) {
     if(width<781)await page.locator('.minipick [data-v="3"]').click();
     else await act('choose',3);
     if(sandbox)await act('shift','sandbox');
+    if(width===820)await act('shift','full');
     await act('start');
     await page.locator('[data-kind="pre"][open]').waitFor();
     await step(3.2);
@@ -76,7 +78,7 @@ async function exercise(browser, width, height, locale, sandbox) {
     await act('range',30);await act('chart','kline');await act('colors');
     await step(15);
     assert.ok(await page.locator('#wire').isEnabled());
-    await act('news');await proof('exchange');
+    await act('news');if(width===390)await act('chart','line');await proof('exchange');
     await page.locator('#plot').focus();await page.keyboard.press('ArrowLeft');
     assert.ok((await page.locator('#plot').getAttribute('aria-valuetext')).length>8);
     await act('pause');const when=await page.innerText('#time');await step(5);
@@ -85,16 +87,19 @@ async function exercise(browser, width, height, locale, sandbox) {
     if(sandbox) {
       await act('speed',4);await act('event','craving');await step(1);
       assert.ok((await page.innerText('#newsTime')).includes('8s'));
+      await step(2);
+      assert.ok(!(await page.locator('#wire').evaluate(el=>el.classList.contains('craving'))));
       await act('event','surplus');await step(1);
       await page.locator('#vol').fill('1.5');
+      assert.equal(await page.innerText('#volval'),'1.50×');
       await act('reset');await act('start');await step(3.2);
       await act('options');await page.locator('#sheet [data-do=language]').click();
       await act('close');await layout('locale switch');
       await act('pause');await act('quit');await act('home');
     } else {
       await act('select',3);await act('sell','all');
-      await step(177); await page.locator('[data-kind="result"][open]').waitFor();
-      await layout('settlement');
+      await step(width===820?295:177); await page.locator('[data-kind="result"][open]').waitFor();
+      await layout('settlement');await proof('settlement');
       assert.ok(await page.locator('#upgrade').isEnabled());
       await page.locator('#upgrade').check();await act('next');await step(3.2);
       assert.match(await page.innerText('.clock'),/2/);
