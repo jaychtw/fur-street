@@ -52,6 +52,10 @@ async function exercise(browser, width, height, locale, sandbox) {
       const requests=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/^(file|https?):/.test(r.name)).length);
       assert.equal(requests,0,'The standalone edition must load its own resources');
     }
+    if(process.argv[2]){
+      const requests=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/^(file|https?):/.test(r.name)).length);
+      assert.equal(requests,0,'The standalone edition must load its own resources');
+    }
     await page.evaluate(async()=>{
       const arts=['#scenery','.face'].map(sel=>getComputedStyle(document.querySelector(sel),sel==='.face'?'::before':null).backgroundImage);
       for(const art of arts){

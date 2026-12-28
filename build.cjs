@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 function bundle(read, base64) {
   const css = read('street.css').replace(/url\("(assets\/[^"]+)"\)/g, (_, asset) => {
-    const mime = asset.endsWith('.ttf') ? 'font/ttf' : 'image/png';
+    const mime = asset.endsWith('.ttf') ? 'font/ttf' : 'image/webp';
     return 'url("data:' + mime + ';base64,' + base64(asset) + '")';
   });
   const notices = ['fraunces','nunito'].map(n => read('assets/'+n+'-OFL.txt')).join('\n');
