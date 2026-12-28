@@ -6,12 +6,29 @@ const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
 
+async function checkDisclaimer(page, zh, container='#sheet[open]') {
+  const notice=page.locator(container+' .disclaimer');
+  await notice.waitFor({state:'visible'});
+  assert.equal(await notice.innerText(),zh
+    ? '《毛爾街》為純娛樂性質的虛構交易遊戲。遊戲內的價格、K線走勢與市場變化皆經過大幅簡化以配合遊戲體驗，不代表真實金融市場，亦不構成任何投資或理財建議。'
+    : 'Fur Street is a fictional trading game created for entertainment purposes only. All prices, K-line charts, and market patterns are dramatically simplified for gameplay and do not represent real-world markets. Nothing in this game constitutes financial or investment advice.');
+  assert.ok(await notice.evaluate(el=>
+    el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1
+  ),'The full notice should wrap without clipping');
+  if(container==='#opening') {
+    const id=await notice.getAttribute('id');
+    const description=await page.locator('#opening [data-do=start]').getAttribute('aria-describedby');
+    assert.ok(id && description?.split(/\s+/).includes(id),'The start button must reference the notice');
+  }
+}
+
 async function checkLocale(page, zh, colors=zh?'tw':'us') {
   assert.equal(await page.locator('html').getAttribute('lang'),zh?'zh-TW':'en');
   assert.match(await page.title(),zh?/毛爾街/:/Fur Street/);
   assert.equal(await page.locator('#stage [data-do="language"]').textContent(),zh?'EN':'繁');
   assert.equal(await page.locator('body').getAttribute('data-colors'),colors);
   if(await page.locator('#lobby').count()) {
+    await checkDisclaimer(page,zh,'#opening');
     const heading=await page.locator('.mast h1').textContent();
     assert.match(heading.replace(/\s/g,''),zh?/毛爾街/:/FurStreet/);
     if(zh) assert.deepEqual(await page.locator('#vendors .vname').allTextContents(),
@@ -96,7 +113,7 @@ async function exercise(browser, width, height, locale, sandbox) {
     await layout('lobby');
     await act('sound');
     await act('scores');await page.keyboard.press('Escape');
-    await act('guide');await page.keyboard.press('Escape');
+    await act('guide');await checkDisclaimer(page,zh);await page.keyboard.press('Escape');
     if(width<781)await page.locator('.minipick [data-v="3"]').click();
     else await act('choose',3);
     if(sandbox)await act('shift','sandbox');
@@ -106,6 +123,7 @@ async function exercise(browser, width, height, locale, sandbox) {
     await step(3.2);
     await layout('floor');
     await checkLocale(page,zh);
+    await act('guide');await checkDisclaimer(page,zh);await act('close');
     if(width>=1024) {
       // Until the player chooses a convention, prices follow the active language.
       await act('language');await checkLocale(page,!zh);
@@ -142,7 +160,9 @@ async function exercise(browser, width, height, locale, sandbox) {
       assert.equal(await glow(),0,'Reset clears the last event at the opening bell');
       await step(3.2);
       assert.equal(await glow(),0,'No stale glow on the new trading floor');
-      await act('options');await page.locator('#sheet [data-do=language]').click();
+      await act('options');await checkDisclaimer(page,zh);
+      await page.locator('#sheet [data-do=language]').click();
+      await checkDisclaimer(page,!zh);
       await layout('settings');await act('close');await layout('locale switch');
       await checkLocale(page,!zh,manual);
       // Switch back to the language whose default conflicts with the explicit override.
