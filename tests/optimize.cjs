@@ -17,15 +17,15 @@ const {pathToFileURL}=require('node:url');
     }));
     await page.goto(pathToFileURL(resolve('index.html')).href);
     for(const name of ['vendors','square']) {
-      const uri=await page.evaluate(async name=>{
+      const uri=await page.evaluate(async bytes=>{
         const im=new Image();
-        im.src='assets/'+name+'.png';
+        im.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(bytes),ch=>ch.charCodeAt(0))],{type:'image/png'}));
         await im.decode();
         const c=document.createElement('canvas');
         c.width=im.width;c.height=im.height;
         c.getContext('2d').drawImage(im,0,0);
         return c.toDataURL('image/webp',.91);
-      },name);
+      },require('node:fs').readFileSync('assets/'+name+'.png','base64'));
       console.log('Size',name,uri.length);
       for(const part of uri.split(',')[1].match(/.{1,6750}/g))console.log('WebP-'+name,part);
     }
