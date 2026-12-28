@@ -77,6 +77,7 @@ body[data-page=floor] #scenery::after{background:linear-gradient(#36261494,#1723
 #opening{margin-top:clamp(23px,3.8vh,44px);width:min(100%,900px);padding:12px 17px 18px;text-align:center}
 #startTip{font-size:clamp(14px,1.18vw,17px);margin-bottom:11px;color:#efe7ce}
 #startTip b{color:var(--gold)}
+#startTip span{display:inline-block}
 .startActions{gap:16px}
 .startActions>.primary{font-size:clamp(19px,1.7vw,24px);min-height:60px;flex:1;white-space:nowrap}
 .shifts{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;flex:2.75;padding:4px;border-radius:12px;background:#0a201e;box-shadow:inset 0 1px 3px #031915}

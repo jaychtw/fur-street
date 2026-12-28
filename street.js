@@ -144,7 +144,7 @@ function selection() {
   for(const el of stage.querySelectorAll('[data-do="choose"]')) el.setAttribute('aria-pressed',+el.dataset.v===chosen);
   for(const el of stage.querySelectorAll('[data-do="shift"]')) el.setAttribute('aria-pressed',el.dataset.v===session);
   const d=defs[chosen];
-  $('startTip').innerHTML=txt(`Start with <b>$300</b> and <b>2 × ${good(chosen)}</b>. Your stall adds one free unit every <b>${d.produceEvery}s</b>.`,`以 <b>$300</b> 和 <b>2 份${good(chosen)}</b> 開局，每 <b>${d.produceEvery} 秒</b>自動獲得 1 份。`);
+  $('startTip').innerHTML=txt(`Start with <b>$300</b> and <b>2 × ${good(chosen)}</b>. Your stall adds one free unit every <b>${d.produceEvery}s</b>.`,`開局 <b>$300</b> ＋ <b>2 份${good(chosen)}</b>，<span>每 <b>${d.produceEvery} 秒</b>補貨 1 份。</span>`);
 }
 
 function clearChart() {
@@ -388,7 +388,7 @@ function guide() {
   <p>${txt('Tap a rumor or headline to jump to that chart. A rush multiplies demand by 2.2. A harvest doubles output and cuts demand to 60%. Both last 12 seconds.','點選小道消息或快訊，就能切到那項商品。「爆量搶貨」讓需求衝到 2.2 倍。「大倒貨」讓產量翻倍、需求降到六成。輪到自家攤位時會顯示「甜甜價」，多出來的貨先進你的庫存。每次行情持續 12 秒。')}</p>
   <p>${txt('Prices and percentages compare with the base price. Hover, touch or use arrow keys on the chart for details. Each candle shows the open, high, low and close for its interval.','漲跌幅以平盤價計算。用滑鼠、觸控或方向鍵查看走勢圖和 K線。每根 K線都記錄這段時間的開盤、最高、最低和收盤價。台股紅漲綠跌，美股綠漲紅跌。手動選過漲跌顏色後，切換語言也會保留你的選擇。')}</p>
   <h3>${txt('Bank enough to rank up','把獲利放進口袋')}</h3>
-  <p>${txt('At close, net worth is cash plus all goods at closing prices. A large sale may fetch less. Day P&L is the change from opening worth. Realized profit is sale proceeds minus average cost, including free stock at zero cost.','總資產是交割戶餘額加上持有市值。收盤時按最後成交行情計價，整批清倉實際拿到的錢可能比較少。當日損益看總資產比開盤時多了多少。還沒賣的是帳面損益，賣出所得扣掉該批成本才是已實現損益。自家產出以零成本計入均價。')}</p>
+  <p>${txt('At close, net worth is cash plus all goods at closing prices. A large sale may fetch less. Day P&L is the change from opening worth. Realized profit is sale proceeds minus average cost, including free stock at zero cost.','總資產是交割戶餘額加上持有市值。持有市值按各商品的收盤價計算，整批清倉實際拿到的錢可能比較少。當日損益看總資產比開盤時多了多少。還沒賣的是帳面損益，賣出所得扣掉該批成本才是已實現損益。自家產出以零成本計入均價。')}</p>
   <p>${txt('Your benchmark is free production this shift × base price. Earn B for positive P&L. A needs 90% of the benchmark in P&L and 50% in realized profit. S needs 135% and 75%. Otherwise you get C.','基準收益是本日自產數量乘以平盤價。獲利為正即可得 B。單日損益和已實現損益分別達基準收益的 90% 和 50% 可得 A，達 135% 和 75% 可得 S。持平或虧損為 C。')}</p>
   <p>${txt('Next day carries your cash, goods and pools forward. Sandbox runs indefinitely, with speed controls, adjustable demand and volatility, and events for the selected item.','隔天保留交割戶餘額、持有商品和市場籌碼。沙盒沒有時間限制，可以調整速度、需求和波動率，也可以指定商品觸發行情。')}</p>
   <p>${txt('Keys 1–5 select goods. P pauses. Esc closes a panel or pauses the market.','數字鍵 1–5 切換商品，P 暫停，Esc 關閉視窗或暫停交易。')}</p></div>`;

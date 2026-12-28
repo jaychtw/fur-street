@@ -62,13 +62,6 @@ async function exercise(browser, width, height, locale, sandbox) {
   });
   const act=(key,v)=>page.locator('[data-do="'+key+'"]'+(v===undefined?'':'[data-v="'+v+'"]')).filter({visible:true}).first().click();
   const step=s=>page.evaluate(x=>window.marketTime(x),s);
-  const capture=async name=>{
-    await page.waitForTimeout(330);
-    const session=await page.context().newCDPSession(page);
-    const {data}=await session.send('Page.captureScreenshot',{format:'webp',quality:68,clip:{x:0,y:0,width,height,scale:width>800?.82:1}});
-    await session.detach();
-    for(const part of data.match(/.{1,7500}/g))console.log('Preview-'+name+'-'+width,part);
-  };
   const layout=async(label)=>{
     const info=await page.evaluate(async()=>{
       await document.fonts.ready;
@@ -101,7 +94,6 @@ async function exercise(browser, width, height, locale, sandbox) {
     await page.locator('#lobby').waitFor();
     await checkLocale(page,zh);
     await layout('lobby');
-    if(zh) await capture('lobby');
     await act('sound');
     await act('scores');await page.keyboard.press('Escape');
     await act('guide');await page.keyboard.press('Escape');
@@ -130,7 +122,6 @@ async function exercise(browser, width, height, locale, sandbox) {
     await step(15);
     assert.ok(await page.locator('#wire').isEnabled());
     await act('news');
-    if(zh)await capture('market');
     if(width===390)await act('chart','line');
     await page.locator('#plot').focus();await page.keyboard.press('ArrowLeft');
     assert.ok((await page.locator('#plot').getAttribute('aria-valuetext')).length>8);
@@ -167,6 +158,12 @@ async function exercise(browser, width, height, locale, sandbox) {
           localStorage.setItem('furstreet.1.colors',JSON.stringify('us'));
         });
         await page.reload();await checkLocale(page,true,'us');
+        // Explicitly selecting the current default in Settings also locks it in.
+        await page.evaluate(()=>localStorage.clear());
+        await page.reload();await checkLocale(page,true);
+        await act('options');await act('setColors','tw');await act('close');
+        await act('language');await checkLocale(page,false,'tw');
+        await page.reload();await checkLocale(page,false,'tw');
       }
     } else {
       await act('select',3);await act('sell','all');

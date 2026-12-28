@@ -1,5 +1,6 @@
-# Fur Street
-Trade like an animal.
+# Fur Street · 毛爾街
+
+Trade like an animal. / 野獸級操盤
 
 A satirical real-time commodity exchange by Jolly Chubby Studio. Pick one of five stalls, watch the pools, and sell a rumor before it goes stale. English and Traditional Chinese are included. All money and news are fictional.
 
@@ -15,6 +16,8 @@ Open `index.html` in a current browser with the adjacent files intact. The singl
 Quick Shift lasts three minutes. Full Day lasts five. Sandbox runs until you leave and allows variable speed, demand, volatility and event triggers. Select a commodity to target its rush or harvest. Tap the active headline to inspect the affected market.
 
 Use 1–5 to select a vendor or product. P toggles pause. Esc dismisses a panel or pauses trading. Inspect the chart by pointing, touching, or focusing it and pressing the arrow keys. Settings and personal records use browser storage when available. A live run ends when the page reloads.
+
+Use **繁** for Traditional Chinese or **EN** for English. Rising prices default to red in Traditional Chinese and green in English. Choose a color convention on the chart or in Settings to keep it across language changes and reloads.
 
 ## Economy
 
