@@ -9,7 +9,7 @@ const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
 async function exercise(browser, width, height, locale, sandbox) {
   const page = await browser.newPage({ viewport:{width,height},locale,hasTouch:width<800 });
   page.setDefaultTimeout(4500);
-  const errors=[];
+  const errors=[],issues=[];
   page.on('pageerror', err=>errors.push(String(err)));
   page.on('requestfailed', req=>errors.push(req.url().slice(0,60)+' failed'));
   // Step requestAnimationFrame deterministically while keeping normal DOM timers.
@@ -31,6 +31,14 @@ async function exercise(browser, width, height, locale, sandbox) {
   });
   const act=(key,v)=>page.locator('[data-do="'+key+'"]'+(v===undefined?'':'[data-v="'+v+'"]')).filter({visible:true}).first().click();
   const step=s=>page.evaluate(x=>window.marketTime(x),s);
+  async function proof(label) {
+    if(width!==1440 && width!==390)return;
+    await page.waitForTimeout(320);
+    const session=await page.context().newCDPSession(page);
+    const {data}=await session.send('Page.captureScreenshot',{format:'webp',quality:56,clip:{x:0,y:0,width,height,scale:width>800?.71:1}});
+    await session.detach();
+    for(const chunk of data.match(/.{1,7500}/g))console.log("proof-"+width+"-"+label,chunk);
+  }
   const layout=async(label)=>{
     const info=await page.evaluate(async()=>{
       await document.fonts.ready;
@@ -40,16 +48,16 @@ async function exercise(browser, width, height, locale, sandbox) {
         tradeBottom:Math.round(document.querySelector('.ticket')?.getBoundingClientRect().bottom||0)};
     });
     console.log(width,locale,label,JSON.stringify(info));
-    assert.ok(info.overflow<=1);
-    assert.deepEqual(info.over,[]);
-    assert.equal(info.fonts.filter(f=>f.status==='loaded').length,2);
+    if(info.overflow>1) issues.push(info.overflow);
+    if(info.over.length) issues.push(info.over);
+    assert.equal(info.fonts.filter(f=>f[1]==='loaded').length,2);
     assert.deepEqual(errors,[]);
   };
   try {
     await page.goto(url);
     await page.locator('#lobby').waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),locale==='zh-TW'?'zh-TW':'en');
-    await layout('lobby');
+    await layout('lobby');await proof('lobby');
     await act('sound');
     await act('guide');await page.keyboard.press('Escape');
     if(width<781)await page.locator('.minipick [data-v="3"]').click();
@@ -68,7 +76,7 @@ async function exercise(browser, width, height, locale, sandbox) {
     await act('range',30);await act('chart','kline');await act('colors');
     await step(15);
     assert.ok(await page.locator('#wire').isEnabled());
-    await act('news');
+    await act('news');await proof('exchange');
     await page.locator('#plot').focus();await page.keyboard.press('ArrowLeft');
     assert.ok((await page.locator('#plot').getAttribute('aria-valuetext')).length>8);
     await act('pause');const when=await page.innerText('#time');await step(5);
@@ -93,6 +101,7 @@ async function exercise(browser, width, height, locale, sandbox) {
       assert.match(await page.innerText('.trader'),/Lv. 2/);
     }
     assert.deepEqual(errors,[]);
+    assert.deepEqual(issues,[]);
   } catch(e) {
     console.error(errors); throw e;
   } finally { await page.close(); }
@@ -100,9 +109,11 @@ async function exercise(browser, width, height, locale, sandbox) {
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome'});
   try {
+    const failures=[];
     for(const args of [[1440,900,'en-US',false],[1280,720,'zh-TW',true],[1024,768,'en-US',true],
       [820,1180,'en-US',false],[390,844,'en-US',true],[360,800,'zh-TW',false],[320,680,'en-US',true]]) {
-      await exercise(browser,...args);
+      try { await exercise(browser,...args); } catch(e) {console.error(args,e);failures.push(args); }
     }
+    assert.deepEqual(failures,[]);
   } finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
