@@ -40,6 +40,7 @@ The daily benchmark is the base value of the goods produced during the shift. Gr
 - `engine.js` owns the exchange, forecasts, orders and settlement. It accepts a seeded RNG for reproducible tests.
 - `chart.js` draws the line and candlestick views. `street.js` handles input, the fixed-step clock and both languages. `goods.js` contains commodity icons.
 - `node build.cjs` builds the standalone HTML from the local files.
+- When publishing changes to `street.css` or `street.js`, update the matching `?v=` in `index.html` to the first 12 characters of the file's SHA-256 hash. This lets returning browsers fetch the latest version.
 - `node --test tests/engine.test.cjs` runs the engine tests with Node 22+.
 - `npm install --no-save playwright-core@1.56.1` installs the optional browser test dependency. Set `CHROME_PATH` to the Chrome executable and run `node tests/browser.cjs` to test both languages, desktop and touch layouts, settlement and sandbox.
 
