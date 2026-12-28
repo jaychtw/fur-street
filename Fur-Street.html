@@ -99,12 +99,18 @@ body[data-page=floor] #scenery::after{background:linear-gradient(#36261494,#1723
 .shifts .icon{font-size:19px}
 .shifts small{display:block;font-size:13px;font-weight:700;opacity:.86;margin-top:2px}
 .shifts button[aria-pressed=true]{background:#326054;color:#ffdf90;border-color:#d6af68}
-@media(max-height:780px) and (min-width:781px){
-  #lobby{padding-block:20px 28px;width:min(86vw,141svh)}
+@media(max-height:920px) and (min-width:781px){
+  #lobby{padding-block:17px 19px;width:min(86vw,141svh,1160px)}
   .motto{margin-bottom:13px}.choose{margin-bottom:20px}
-  .art{max-height:29svh}
+  .art{max-height:clamp(29svh,calc(56svh - 200px),34svh)}
   #opening{padding:9px 13px 12px;margin-top:24px}
   #startTip{margin-bottom:8px}
+  #marketNotice{margin-top:12px;padding-top:7px}
+}
+@media(max-height:780px) and (min-width:781px){
+  .mast h1{font-size:clamp(54px,min(8.35vw,10.7vh),84px)}
+  .stockline,.strats{padding-block:5px}
+  .motto{margin:6px 0 9px}
 }
 @media(min-width:781px) and (max-width:1060px){
   #lobby{width:94vw;padding-top:62px}.vname{font-size:2.28vw}
