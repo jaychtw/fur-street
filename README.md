@@ -1,2 +1,2 @@
 # fur-street
-Trading like an animal.
+Trade like an animal.
