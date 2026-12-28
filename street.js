@@ -12,13 +12,24 @@ function write(key, data) {
   try { localStorage.setItem('furstreet.1.'+key, JSON.stringify(data)); } catch {}
 }
 let zh = read('zh', /^zh/i.test(navigator.language));
-let sound = read('sound',true), colors = read('colors','us'), mode = read('chart','line');
+let sound = read('sound',true), mode = read('chart','line');
+const languageColors = () => zh ? 'tw' : 'us';
+// Earlier builds wrote 'colors' only when a player picked one explicitly.
+const savedColors = read('colors',null);
+const hasSavedColors = savedColors === 'us' || savedColors === 'tw';
+let userOverrodeColorMode = hasSavedColors && read('userOverrodeColorMode',true) === true;
+let colors = userOverrodeColorMode ? savedColors : languageColors();
+function saveLocale() {
+  write('zh',zh);
+  write('userOverrodeColorMode',userOverrodeColorMode);
+  write('colors',colors);
+}
 let reduce = read('reduce',matchMedia('(prefers-reduced-motion: reduce)').matches);
 let chosen = 0, session = 'quick', phase = 'start', active = 0;
 let market, chart, overlay = '', speed = 1, range = 120, orderInfo, lastEvent, lastLog;
 let accumulator = 0, lastFrame = 0, countdown = 0, upgraded = false, record = false;
 const txt = (en,tw) => zh ? tw : en;
-const name = i => txt(defs[i].vendor,['葛利茲','土撥鼠','兔子','猴子','大象'][i]);
+const name = i => txt(defs[i].vendor,['葛大','土仔','邦尼','猴哥','象爺'][i]);
 const good = i => txt(defs[i].item,['鮭魚','馬鈴薯','紅蘿蔔','香蕉','西瓜'][i]);
 const shift = m => txt({quick:'Quick shift',full:'Full day',sandbox:'Sandbox'}[m],{quick:'快速交易',full:'整日交易',sandbox:'沙盒模式'}[m]);
 const day = () => txt('Day '+market.day,'第 '+market.day+' 天');
@@ -62,8 +73,10 @@ const btn = (a,label,k,cls='tool') => `<button class="${cls}" data-do="${a}" tit
 const badge = i => `<span class="goods" aria-hidden="true">${produceIcon(i)}</span>`;
 const tabs = (act,values,on,labels) => `<div class="seg">${values.map((v,j)=>`<button data-do="${act}" data-v="${v}" aria-pressed="${v===on}">${labels[j]}</button>`).join('')}</div>`;
 const soundButton = () => btn('sound',sound?txt('Mute sounds','關閉音效'):txt('Enable sounds','開啟音效'), sound?'sound':'quiet');
-const langButton = () => `<button class="tool lang" data-do="language" lang="${zh?'en':'zh-TW'}" title="${txt('繁體中文','English')}">${txt('ZH','EN')}</button>`;
+const langButton = () => `<button class="tool lang" data-do="language" lang="${zh?'en':'zh-TW'}" title="${txt('繁體中文','English')}">${txt('繁','EN')}</button>`;
+const gameTitle = () => txt('Fur Street','毛爾街');
 function applyPrefs() {
+  document.title=gameTitle()+' · Jolly Chubby Studio';
   document.documentElement.lang=zh?'zh-TW':'en';
   document.body.classList.toggle('reduce', reduce);
   document.body.dataset.colors=colors;
@@ -96,7 +109,7 @@ function fx(which) {
   } catch { /* Silent play remains available. */ }
 }
 function logo() {
-  return `<span class="logo" aria-label="Fur Street">Fur <span>Street</span></span>`;
+  return `<span class="logo" aria-label="${gameTitle()}">${txt('Fur ','毛爾')}<span>${txt('Street','街')}</span></span>`;
 }
 function showStart() {
   phase='start'; market=null; overlay=''; clearChart();
@@ -107,14 +120,14 @@ function showStart() {
     <button class="tool manual" data-do="guide">${icon('book')}<span>${txt('How to play','玩法說明')}</span></button>
     <div>${btn('scores',txt('Records','最高紀錄'),'cup')}${soundButton()}${langButton()}${btn('options',txt('Settings','設定'),'gear')}</div>
    </nav>
-   <header class="mast"><h1>${logo()}</h1><div class="motto">${txt('Trade like an animal.','動物上街，買賣成精。')}</div></header>
+   <header class="mast"><h1>${logo()}</h1><div class="motto">${txt('Trade like an animal.','野獸級操盤')}</div></header>
    <h2 class="choose">${txt('Choose your vendor','選擇攤商')}</h2>
    <div id="vendors">${defs.map((d,i)=>`
     <button class="vendor" data-do="choose" data-v="${i}" style="--vendor:${d.color}" aria-pressed="${i===chosen}">
      <span class="art">${portrait(i)}<span class="seal">${icon('check')}</span><span class="vname">${name(i)}</span></span>
      <span class="stockline">${badge(i)}<strong>${good(i)}</strong><b>$${d.basePrice}</b></span>
      <span class="strats"><span>${icon('clock')}${d.produceEvery}${txt('s','秒')}</span>
-     <span class="risk"><span class="riskbars" aria-hidden="true">${[1,2,3,4,5].map(x=>`<i style="height:${3+x*2}px" class="${x<=[4,1,2,3,5][i]?'fill':''}"></i>`).join('')}</span>${txt(['High','Low','Mild','Lively','Wild'][i],['高波動','平穩','溫和','活躍','劇烈'][i])}</span></span>
+     <span class="risk"><span class="riskbars" aria-hidden="true">${[1,2,3,4,5].map(x=>`<i style="height:${3+x*2}px" class="${x<=[4,1,2,3,5][i]?'fill':''}"></i>`).join('')}</span>${txt(['High','Low','Mild','Lively','Wild'][i],['熱門股','定存股','短線股','題材股','妖股'][i])}</span></span>
     </button>`).join('')}</div>
    <div class="minipick">${defs.map((d,i)=>`<button data-do="choose" data-v="${i}" aria-label="${name(i)}" aria-pressed="${i===chosen}">${portrait(i)}</button>`).join('')}</div>
    <div id="opening" class="frame">
@@ -140,11 +153,17 @@ function clearChart() {
 }
 function sideControls(buy) {
   const side=buy?'buy':'sell';
-  return `<div class="${side} desk">${[1,5,buy?'max':'all'].map(n=>`<button data-do="${side}" data-v="${n}" id="${side}${n}"><strong>${buy?txt('Buy','買進'):txt('Sell','賣出')} ${n==='max'?txt('max','最多'):n==='all'?txt('all','全部'):n}</strong><span id="${side}${n}cost"></span></button>`).join('')}</div>`;
+  const labels=buy ? {1:'進場 1',5:'加碼 5',max:'歐印'} : {1:'減碼 1',5:'倒貨 5',all:'清倉'};
+  return `<div class="${side} desk">${[1,5,buy?'max':'all'].map(n=>`<button data-do="${side}" data-v="${n}" id="${side}${n}"><strong>${zh ? labels[n] : (buy?'Buy ':'Sell ')+n}</strong><span id="${side}${n}cost"></span></button>`).join('')}</div>`;
 }
+const colorLabel = c => c==='tw'?'台股 (紅漲)':'美股 (綠漲)';
 function colorButton() {
-  const up=colors==='us'?'G':'R',down=colors==='us'?'R':'G';
-  return `<button id="convention" data-do="colors" title="${txt('Swap gain and loss colors','切換漲跌顏色')}" aria-label="${txt('Switch to '+(colors==='us'?'Taiwan':'global')+' colors',colors==='us'?'切換為紅漲綠跌':'切換為綠漲紅跌')}"><span data-move="up">${txt(up,colors==='us'?'綠':'紅')}↑</span> <span data-move="down">${txt(down,colors==='us'?'紅':'綠')}↓</span></button>`;
+  const us=colors==='us', next=us?'tw':'us';
+  const hint=txt('Switch to '+(us?'Taiwan':'global')+' colors',colorLabel(colors)+'，切換為'+colorLabel(next));
+  const text=zh
+    ? colorLabel(colors).replace(/紅漲|綠漲/, '<span data-move="up">$&</span>')
+    : `<span data-move="up">${us?'G':'R'}↑</span> <span data-move="down">${us?'R':'G'}↓</span>`;
+  return `<button id="convention" data-do="colors" title="${hint}" aria-label="${hint}">${text}</button>`;
 }
 function buildFloor() {
   clearChart();
@@ -158,7 +177,7 @@ function buildFloor() {
     <div class="playback">${btn('pause',txt('Pause','暫停'),'pause')}${sandbox?tabs('speed',[1,2,4],speed,['1×','2×','4×']):''}</div>
     <div class="toptools">${btn('guide',txt('How to play','玩法說明'),'book')}${soundButton()}${langButton()}${btn('options',txt('Settings & exit','設定與離開'),'gear')}</div>
   </header>
-  <div class="compact"><span>${txt('Cash','現金')} <b id="cash2"></b></span><span>${txt('Worth','淨值')} <b id="worth2"></b></span><span id="pnl2"></span></div>
+  <div class="compact"><span>${txt('Cash','交割戶')} <b id="cash2"></b></span><span>${txt('Worth','總資產')} <b id="worth2"></b></span><span id="pnl2"></span></div>
   <nav class="quotes" aria-label="${txt('Commodities','商品行情')}">${defs.map((d,i)=>`<button class="symbol" data-do="select" data-v="${i}" id="symbol${i}" aria-label="${good(i)}">
     ${badge(i)}<span><strong>${good(i)}</strong><b id="mark${i}"></b></span><span class="tickmove" id="move${i}"></span>
     <i class="mine" ${i===s.player?'':'hidden'}></i>
@@ -169,17 +188,17 @@ function buildFloor() {
      <div class="instrument">
       <div class="instrumentText"><span id="assetName"></span><span id="price"></span><b id="vsBase"></b></div>
       <div class="controls">
-      ${tabs('chart',['line','kline'],mode,[icon('line')+txt('Line','走勢'),icon('kline')+txt('K-Line','K 線')])}
+      ${tabs('chart',['line','kline'],mode,[icon('line')+txt('Line','走勢圖'),icon('kline')+txt('K-Line','K線')])}
       ${tabs('range',[30,120,0],range,[txt('30s','30 秒'),txt('2m','2 分'),txt('All','全部')])}
       ${colorButton()}
       </div>
      </div>
-     <div class="basis"><span id="base"></span><span id="owned"></span><span id="average"></span></div>
+     <div class="basis"><span id="base"></span><span id="owned"></span><span id="average"></span><span id="underwater" data-move="down" hidden>套牢</span></div>
      <canvas id="plot"></canvas>
      <div class="pool">
-      <div><span>${txt('Pool / target','庫存 / 目標')}</span><b id="stock"></b><div class="meter"><i id="poolbar"></i></div></div>
+      <div><span>${txt('Pool / target','市場籌碼')}</span><b id="stock"></b><div class="meter"><i id="poolbar"></i></div></div>
       <div><span id="productionLabel"></span><b id="supply"></b></div>
-      <div><span>${txt('Demand','消耗')}</span><b id="sink"></b></div>
+      <div><span>${txt('Demand','需求')}</span><b id="sink"></b></div>
       <div><span>${txt('Net flow','淨流量')}</span><b id="flow"></b></div>
      </div>
      <div class="ticket">${sideControls(true)}${sideControls(false)}</div>
@@ -192,19 +211,19 @@ function buildFloor() {
       <div class="meter"><i id="grow"></i></div></div>
      </div>
      <div class="balance">
-      <div><span>${txt('Net worth','資產淨值')}</span><b id="worth"></b></div>
+      <div><span>${txt('Net worth','總資產')}</span><b id="worth"></b></div>
       <div><span>${txt('Day P&L','當日損益')}</span><b id="pnl"></b></div>
      </div>
-     <div class="split"><span>${txt('Cash','現金')} <b id="cash"></b></span><span>${txt('Holdings','持有市值')} <b id="holdings"></b></span></div>
+     <div class="split"><span>${txt('Cash','交割戶')} <b id="cash"></b></span><span>${txt('Holdings','持有市值')} <b id="holdings"></b></span></div>
      <h2 class="subhead">${icon('bag')}${txt('Portfolio','投資組合')}</h2>
-     <div class="holdings headrow"><span>${txt('Item','商品')}</span><span>${txt('Qty','持有')}</span><span>${txt('Avg cost','均價')}</span><span>${txt('Value','市值')}</span><span>${txt('P&L','損益')}</span></div>
+     <div class="holdings headrow"><span>${txt('Item','商品')}</span><span>${txt('Qty','持有')}</span><span>${txt('Avg cost','均價')}</span><span>${txt('Value','市值')}</span><span>${txt('P&L','帳面損益')}</span></div>
      ${defs.map((d,i)=>`<button class="holdings" id="holding${i}" data-do="select" data-v="${i}"><span>${badge(i)}${good(i)}</span><b id="qty${i}"></b><span id="avg${i}"></span><span id="value${i}"></span><span id="unreal${i}"></span></button>`).join('')}
     </aside>
     ${sandbox?`<section class="lab frame">
       <h2 class="subhead">${icon('gear')}${txt('Sandbox','沙盒模式')}</h2>
       <label>${txt('Volatility','波動率')} <input id="vol" type="range" min=".25" max="2.5" step=".05" value="${s.volMultiplier}"><b id="volval"></b></label>
-      <label>${txt('Auto-sink','消耗量')} <input id="sinkControl" type="range" min="0" max="3" step=".05" value="${s.sinkMultiplier}"><b id="sinkval"></b></label>
-      <div class="labacts"><button data-do="event" data-v="craving">${txt('Rush','搶購')}</button><button data-do="event" data-v="surplus">${txt('Harvest','豐收')}</button><button data-do="random">${txt('Random event','隨機事件')}</button> <button data-do="reset">${txt('Reset','重設')}</button></div>
+      <label>${txt('Auto-sink','市場需求')} <input id="sinkControl" type="range" min="0" max="3" step=".05" value="${s.sinkMultiplier}"><b id="sinkval"></b></label>
+      <div class="labacts"><button data-do="event" data-v="craving">${txt('Rush','爆量搶貨')}</button><button data-do="event" data-v="surplus">${txt('Harvest','大倒貨')}</button><button data-do="random">${txt('Random event','隨機事件')}</button> <button data-do="reset">${txt('Reset','重設')}</button></div>
     </section>`:''}
     <section class="journal frame">
      <h2 class="subhead">${icon('list')}${txt('Market tape','市場動態')}<small>${txt('Latest 10','最近 10 筆')}</small></h2>
@@ -218,8 +237,8 @@ function setAsset(i) {
   active=i;
   const s=market, d=s.items[i];
   $('assetName').innerHTML=badge(i)+good(i);
-  line('base',txt('Base ','基準價 ')+money(d.basePrice)+' · '+name(i));
-  line('productionLabel',i===s.player?txt('To you','進貨到攤'):txt('Supply','供貨'));
+  line('base',txt('Base ','平盤價 ')+money(d.basePrice)+' · '+name(i));
+  line('productionLabel',i===s.player?txt('To you','自家進貨'):txt('Supply','供貨'));
   for(const node of stage.querySelectorAll('[data-do="select"]'))node.setAttribute('aria-pressed',+node.dataset.v===i);
 }
 function logText(e) {
@@ -232,38 +251,38 @@ function logText(e) {
       const buy=e.type==='buy';
       return txt(`${buy?'Bought':'Sold'} ${e.qty} × ${g} for ${money(e.total)}`,`${buy?'買進':'賣出'} ${e.qty} 份${g}，共 ${money(e.total)}`);
     }
-    case 'craving':return txt(g+' rush! Demand ×2.2',g+' 搶購潮！消耗量 ×2.2');
-    case 'surplus':return txt(g+' harvest! Supply ×2, demand ×0.6',g+' 豐收！產量 ×2，消耗量 ×0.6');
+    case 'craving':return txt(g+' rush! Demand ×2.2',g+' 爆量搶貨！需求 ×2.2');
+    case 'surplus':return txt(g+' harvest! Supply ×2, demand ×0.6',g+(i===market.player?' 甜甜價！':' 大倒貨！')+'產量 ×2，需求 ×0.6');
     case 'end':return txt(g+' returns to normal',g+' 恢復正常');
     case 'close':return txt('Trading closed','交易結束');
   }
 }
 const hotLines=[
- ['A sushi critic orders the entire river.','壽司評論家把整條河都點了。'],
- ['Fries declared a breakfast cereal.','薯條獲認證為早餐穀片。'],
- ['The night-vision craze is back.','夜視力保健再度爆紅。'],
- ['Monkeys vote to pay rent in bananas.','猴子表決通過用香蕉付房租。'],
+ ['A sushi critic orders the entire river.','壽司名店掃貨，整條河都被包了！'],
+ ['Fries declared a breakfast cereal.','早餐店改賣薯條，土仔接單接到手軟！'],
+ ['The night-vision craze is back.','夜衝族瘋搶顧目睭概念股！'],
+ ['Monkeys vote to pay rent in bananas.','猴哥收租只收香蕉，房客急著補貨！'],
  ['Heat wave! One melon per bathtub.','熱浪來襲！每個浴缸都要冰一顆西瓜。']
 ];
 const glutLines=[
- ['Grillzy finds a shortcut upstream.','葛利茲發現鮭魚洄游的捷徑。'],
- ['A second potato basement turns up.','意外發現第二座馬鈴薯地窖。'],
- ['Rabbit counted the carrots twice. Both counts were real.','兔子把紅蘿蔔數了兩遍，兩批都是真的。'],
- ['Every banana ripens at once.','所有香蕉同一時間成熟了。'],
- ['The prize melon had 500 siblings.','冠軍西瓜還有五百個兄弟姊妹。']
+ ['Grillzy finds a shortcut upstream.','葛大抄捷徑，鮭魚提早到港！'],
+ ['A second potato basement turns up.','土仔挖到第二座地窖，滿坑馬鈴薯！'],
+ ['Rabbit counted the carrots twice. Both counts were real.','邦尼以為重複下單，結果真的來了兩車！'],
+ ['Every banana ripens at once.','猴哥的香蕉全熟了，今天非賣不可！'],
+ ['The prize melon had 500 siblings.','象爺的冠軍瓜，還有五百顆同款！']
 ];
 const quips=[
- ['The bears deny being bearish.','熊市傳言？熊老闆嚴正否認。'],
- ['Analysts upgrade potatoes from mashed to baked.','分析師將馬鈴薯評等從泥狀上調至焗烤。'],
- ['All five vendors beat estimates they wrote themselves.','五大攤商業績全數超越自家預測。'],
+ ['The bears deny being bearish.','葛大澄清：「我只是熊，沒說要走空。」'],
+ ['Analysts upgrade potatoes from mashed to baked.','土仔配息發薯條，股東加碼要番茄醬。'],
+ ['All five vendors beat estimates they wrote themselves.','五攤業績全超標，目標都是自己訂的。'],
  ['Banana futures slip on weak peels.','香蕉期貨踩到果皮，應聲滑落。'],
- ['Elephant investors remember every dip.','大象投資人對每一次低點都記憶猶新。'],
- ['The exchange denies that the salad is rigged.','交易所否認沙拉遭到人為操盤。']
+ ['Elephant investors remember every dip.','象爺從沒忘過一個低點，就是沒買過。'],
+ ['The exchange denies that the salad is rigged.','毛爾街查炒作，結果只查到炒青菜。']
 ];
 function forecast(e) {
-  if(!e)return txt('Clear skies. No more surprises expected.','晴朗，預計不再有突發行情。');
+  if(!e)return txt('Clear skies. No more surprises expected.','盤勢平穩，暫無新消息。');
   const g=good(e.i);
-  return e.type==='craving'?txt(`Crowds gathering at the ${g} stall.`,`${g}攤前開始排隊了。`):txt(`Extra carts spotted at the ${g} stall.`,`${g}攤旁多了幾車貨。`);
+  return e.type==='craving'?txt(`Crowds gathering at the ${g} stall.`,`${g}攤前排起長龍，有人要掃貨？`):txt(`Extra carts spotted at the ${g} stall.`,`${g}攤邊又來了幾車貨，甜甜價要來了？`);
 }
 function news() {
   const e=market.activeEvent, soon=market.forecast&&market.nextEventIn<=8;
@@ -272,14 +291,14 @@ function news() {
   wire.className=e?e.type:soon?'tip':'';
   if(e) {
     const hot=e.type==='craving',g=good(e.i),own=e.i===market.player;
-    const factor=hot?txt('Demand ×2.2','消耗 ×2.2'):txt('Output ×2 · Demand ×0.6','生產 ×2・消耗 ×0.6');
-    line('newsType',g+' '+(hot?txt('rush','搶購'):txt('harvest','豐收')));
-    line('headline',txt(...(hot?hotLines:glutLines)[e.i])+' '+factor+(own&&!hot?txt(' · Yours to sell','・自行出售'):''));
+    const factor=hot?txt('Demand ×2.2','需求 ×2.2'):txt('Output ×2 · Demand ×0.6','產量 ×2・需求 ×0.6');
+    line('newsType',g+' '+(hot?txt('rush','爆量搶貨'):txt('harvest',own?'甜甜價':'大倒貨')));
+    line('headline',txt(...(hot?hotLines:glutLines)[e.i])+' '+factor+(own&&!hot?txt(' · Yours to sell','・自家貨，自己賣'):''));
     line('newsTime',Math.ceil(e.remaining)+'s →');
   } else if(soon) {
     line('newsType',txt('Rumor','小道消息'));line('headline',forecast(market.forecast));line('newsTime',Math.ceil(market.nextEventIn)+'s →');
   } else {
-    line('newsType',txt('Street wire','街頭快訊'));
+    line('newsType',txt('Street wire','毛爾街快訊'));
     line('headline',txt(...quips[(market.player+market.day-1+Math.floor(market.time/9))%quips.length]));
     line('newsTime','');
   }
@@ -317,6 +336,7 @@ function paint() {
   });
   line('price',money(price));line('owned',txt('Owned ','持有 ')+item.qty);
   line('average',txt('Avg ','均價 ')+(item.qty?money(item.avgCost):'—'));
+  $('underwater').hidden=!zh || item.qty*(price-item.avgCost)>-.005;
   chart.draw(item.history,item.basePrice,{mode,range,colors,zh,reduce});
   const rates=s.rates(i);
   line('stock',item.poolStock.toFixed(1)+' / 50');
@@ -328,12 +348,14 @@ function paint() {
     el.disabled=!q.ok||phase!=='trade';
     const amount=typeof qty==='string'?q.qty+' · ':'';
     line(side+qty+'cost',q.qty ? amount+money(q.total):'—');
-    el.title=q.ok?txt('Average per unit ','平均單價 ')+money(q.avg):
-      q.reason==='cash'?txt('Insufficient cash','現金不足'):q.reason==='pool'?txt('Pool reserve limit','已達最低庫存'):txt('Insufficient stock','持有數量不足');
+    el.title=q.ok?txt('Average per unit ','成交均價 ')+money(q.avg):
+      q.reason==='cash'?txt('Insufficient cash','交割戶餘額不足'):q.reason==='pool'?txt('Pool reserve limit','市場籌碼不足'):txt('Insufficient stock','持有數量不足');
   }
   if(orderInfo&&s.time-orderInfo.t<3) {
     const e=orderInfo;
-    line('receipt',logText(e)+txt(' · Avg ','・均價 ')+money(e.avg)+(e.type==='sell'?txt(' · P&L ','・損益 ')+gain(e.profit):''));
+    const saleNote=zh&&e.type==='sell'&&e.cleared
+      ? (e.profit>=.005?'獲利了結！':e.profit<=-.005?'停損砍光！':'') : '';
+    line('receipt',saleNote+logText(e)+txt(' · Avg ','・均價 ')+money(e.avg)+(e.type==='sell'?txt(' · P&L ','・損益 ')+gain(e.profit):''));
   } else line('receipt',txt('Order totals include price impact. Each unit moves the pool.','委託總額已計入滑價，每一份成交都會改變行情。'));
   if(s.mode==='sandbox') {
     line('volval',s.volMultiplier.toFixed(2)+'×');line('sinkval',s.sinkMultiplier.toFixed(2)+'×');
@@ -357,29 +379,29 @@ function highScores() {
 }
 function guide() {
   return `<div class="guide">
-  <h3>${txt('Grow your net worth before the bell.','收盤前，盡量提高資產淨值。')}</h3>
-  <p>${txt('Pick a stall. You get $300 plus two free units of your own goods. Every few seconds you get another. You can trade all five goods.','選好攤位後，你有 $300 和兩份自家商品。每隔幾秒，攤位就會免費補貨。五種商品都能自由交易。')}</p>
-  <h3>${txt('Watch the pool','觀察庫存')}</h3>
-  <p>${txt('Each pool aims for 50 units. Buyers drain it and push prices up. Sellers refill it and push prices down. Each rival delivers two units at a time. Your goods stay with you until you sell.','每個市場以 50 份為基準。買進會減少庫存、推高價格，賣出則反之。其他攤商每累積兩份就會賣出，你的貨得自己賣。')}</p>
-  <p>${txt('Try buying just after a delivery. The buttons show the entire order cost or proceeds. A large order moves the price one unit at a time. The last four units in a pool are reserved.','試著在補貨後買進。按鈕上的金額為整筆成本或收入。大單會逐份改變成交價，市場保留最後四份庫存。')}</p>
+  <h3>${txt('Grow your net worth before the bell.','收盤前，把總資產拚高！')}</h3>
+  <p>${txt('Pick a stall. You get $300 plus two free units of your own goods. Every few seconds you get another. You can trade all five goods.','開局時交割戶裡有 $300 現金，另送兩份自家商品。攤位每隔幾秒就會免費補貨。五種商品都能買賣。')}</p>
+  <h3>${txt('Watch the pool','先看市場籌碼')}</h3>
+  <p>${txt('Each pool aims for 50 units. Buyers drain it and push prices up. Sellers refill it and push prices down. Each rival delivers two units at a time. Your goods stay with you until you sell.','每種商品的市場籌碼有 50 份時，價格正好是平盤價。買進會讓籌碼變少、價格上漲，賣出則相反。其他攤商每湊滿兩份就會賣出，自家貨由你決定何時出手。')}</p>
+  <p>${txt('Try buying just after a delivery. The buttons show the entire order cost or proceeds. A large order moves the price one unit at a time. The last four units in a pool are reserved.','剛補貨時可以找機會進場。「歐印」會買到交割戶餘額或市場籌碼允許的上限，「清倉」會賣光這項商品。每成交一份，下一份的價格就會變。按鈕顯示整筆金額，已計入滑價。市場會保留最後四份。')}</p>
   <h3>${txt('Trade the news','掌握消息')}</h3>
-  <p>${txt('Tap a rumor or headline to jump to that chart. A rush multiplies demand by 2.2. A harvest doubles output and cuts demand to 60%. Both last 12 seconds.','點選傳聞或新聞就能切換商品。搶購使需求增為 2.2 倍，豐收則使產量加倍、需求降至 60%。兩者皆持續 12 秒。')}</p>
-  <p>${txt('Prices and percentages compare with the base price. Hover, touch or use arrow keys on the chart for details. Each candle shows the open, high, low and close for its interval.','漲跌幅以基準價計算。用滑鼠、觸控或方向鍵可檢視圖表。K 線記錄每段時間的開盤、最高、最低、收盤價。')}</p>
+  <p>${txt('Tap a rumor or headline to jump to that chart. A rush multiplies demand by 2.2. A harvest doubles output and cuts demand to 60%. Both last 12 seconds.','點選小道消息或快訊，就能切到那項商品。「爆量搶貨」讓需求衝到 2.2 倍。「大倒貨」讓產量翻倍、需求降到六成。輪到自家攤位時會顯示「甜甜價」，多出來的貨先進你的庫存。每次行情持續 12 秒。')}</p>
+  <p>${txt('Prices and percentages compare with the base price. Hover, touch or use arrow keys on the chart for details. Each candle shows the open, high, low and close for its interval.','漲跌幅以平盤價計算。用滑鼠、觸控或方向鍵查看走勢圖和 K線。每根 K線都記錄這段時間的開盤、最高、最低和收盤價。台股紅漲綠跌，美股綠漲紅跌。手動選過漲跌顏色後，切換語言也會保留你的選擇。')}</p>
   <h3>${txt('Bank enough to rank up','把獲利放進口袋')}</h3>
-  <p>${txt('At close, net worth is cash plus all goods at closing prices. A large sale may fetch less. Day P&L is the change from opening worth. Realized profit is sale proceeds minus average cost, including free stock at zero cost.','收盤淨值為現金加上持有商品的收盤市值，大量賣出的收入可能較低。單日損益是淨值相較於開盤的變化。已實現損益為賣出所得減去平均成本，自產商品以零成本計入。')}</p>
-  <p>${txt('Your benchmark is free production this shift × base price. Earn B for positive P&L. A needs 90% of the benchmark in P&L and 50% in realized profit. S needs 135% and 75%. Otherwise you get C.','基準收益是本日自產數量乘以基準價。獲利為正即可得 B。單日損益和已實現損益分別達基準收益的 90% 和 50% 可得 A，達 135% 和 75% 可得 S。持平或虧損為 C。')}</p>
-  <p>${txt('Next day carries your cash, goods and pools forward. Sandbox runs indefinitely, with speed controls, adjustable demand and volatility, and events for the selected item.','隔天保留現金、持有商品和市場庫存。沙盒沒有時間限制，可以調整速度、消耗量和波動率，或觸發指定商品的事件。')}</p>
+  <p>${txt('At close, net worth is cash plus all goods at closing prices. A large sale may fetch less. Day P&L is the change from opening worth. Realized profit is sale proceeds minus average cost, including free stock at zero cost.','總資產是交割戶餘額加上持有市值。收盤時按最後成交行情計價，整批清倉實際拿到的錢可能比較少。當日損益看總資產比開盤時多了多少。還沒賣的是帳面損益，賣出所得扣掉該批成本才是已實現損益。自家產出以零成本計入均價。')}</p>
+  <p>${txt('Your benchmark is free production this shift × base price. Earn B for positive P&L. A needs 90% of the benchmark in P&L and 50% in realized profit. S needs 135% and 75%. Otherwise you get C.','基準收益是本日自產數量乘以平盤價。獲利為正即可得 B。單日損益和已實現損益分別達基準收益的 90% 和 50% 可得 A，達 135% 和 75% 可得 S。持平或虧損為 C。')}</p>
+  <p>${txt('Next day carries your cash, goods and pools forward. Sandbox runs indefinitely, with speed controls, adjustable demand and volatility, and events for the selected item.','隔天保留交割戶餘額、持有商品和市場籌碼。沙盒沒有時間限制，可以調整速度、需求和波動率，也可以指定商品觸發行情。')}</p>
   <p>${txt('Keys 1–5 select goods. P pauses. Esc closes a panel or pauses the market.','數字鍵 1–5 切換商品，P 暫停，Esc 關閉視窗或暫停交易。')}</p></div>`;
 }
 function settings() {
   return `<div class="prefs">
-    <label>${txt('Price colors','漲跌顏色')}${tabs('setColors',['us','tw'],colors,[txt('Green ↑','綠漲紅跌'),txt('Red ↑','紅漲綠跌')])}</label>
-    <label>${txt('Chart style','圖表模式')}${tabs('chart',['line','kline'],mode,[txt('Line','走勢'),txt('K-Line','K 線')])}</label>
+    <div class="prefgroup" role="group" aria-label="${txt('Price colors','漲跌顏色')}">${txt('Price colors','漲跌顏色')}${tabs('setColors',['us','tw'],colors,[txt('Green ↑',colorLabel('us')),txt('Red ↑',colorLabel('tw'))])}</div>
+    <label>${txt('Chart style','圖表模式')}${tabs('chart',['line','kline'],mode,[txt('Line','走勢圖'),txt('K-Line','K線')])}</label>
     <label>${txt('Reduce motion','減少動態效果')}<input type="checkbox" id="reduce" ${reduce?'checked':''}></label>
     <label>${txt('Sound effects','音效')}<input type="checkbox" id="sfx" ${sound?'checked':''}></label>
     <label>${txt('Language','語言')}${langButton()}</label>
     </div>
-    <p class="smallprint">Fur Street · Jolly Chubby Studio<br>${txt('A fictional exchange. No real money or market data.','純屬虛構的交易市場，不涉及真實金錢或行情。')}</p>
+    <p class="smallprint">${gameTitle()} · Jolly Chubby Studio<br>${txt('A fictional exchange. No real money or market data.','純屬虛構的交易市場，不涉及真實金錢或行情。')}</p>
     ${market?`<button class="outline" data-do="quit">${txt('Leave trading floor','離開交易市場')}</button>`:''}`;
 }
 function premarket() {
@@ -390,11 +412,11 @@ function premarket() {
 function result() {
   const s=market, r=s.settlement, best=r.bestTrade;
   return `<div class="stamp"><span>${portrait(s.player,'avatar')}${name(s.player)} · ${day()}</span><strong>${r.rank}</strong></div>
-   <div class="total"><small>${txt('Closing net worth','收盤淨值')}</small><strong>${money(r.netWorth)}</strong>
+   <div class="total"><small>${txt('Closing net worth','收盤總資產')}</small><strong>${money(r.netWorth)}</strong>
    <b data-move="${change(r.pnl)}">${gain(r.pnl)} (${pct(r.pct)})</b></div>
    ${record?`<div class="newbest">${icon('cup')} ${txt('New daily profit record','單日獲利新紀錄')}</div>`:''}
    <div class="ledger">
-    <div><span>${txt('Cash + holdings','現金 + 持有市值')}</span><b>${money(r.cash)} + ${money(r.holdings)}</b></div>
+    <div><span>${txt('Cash + holdings','交割戶 + 持有市值')}</span><b>${money(r.cash)} + ${money(r.holdings)}</b></div>
     <div><span>${txt('Best sale','最佳交易')}</span>${best?`<b>${best.qty} × ${good(best.i)} <span data-move="${change(best.profit)}">${gain(best.profit)}</span></b>`:'—'}</div>
     <div><span>${txt('Realized profit','已實現損益')}</span><b data-move="${change(r.realized)}">${gain(r.realized)}</b></div>
     <div><span>${txt('Output benchmark','基準收益')}</span><b>${r.produced} × $${defs[s.player].basePrice} = ${money(r.benchmark)}</b></div>
@@ -455,7 +477,7 @@ function order(side,key) {
   if(phase!=='trade'||overlay)return;
   const q=market.trade(active,side,Number(key)||key);
   if(q.ok) {
-    orderInfo=market.log[0];
+    orderInfo={...market.log[0],cleared:key==='all'};
     fx(q.profit>0?'register':'buy');
     paint();
   }
@@ -499,7 +521,9 @@ function action(a,v,el) {
   if(!['sound','buy','sell'].includes(a))fx('click');
   switch(a) {
     case 'language':
-      zh=!zh;write('zh',zh);applyPrefs();
+      zh=!zh;
+      if(!userOverrodeColorMode)colors=languageColors();
+      saveLocale();applyPrefs();
       if(market)buildFloor();else {const panel=overlay;showStart();overlay=panel;}
       if(overlay)modal(overlay);
       break;
@@ -515,7 +539,9 @@ function action(a,v,el) {
     case 'news':if(market.activeEvent||market.forecast)setAsset((market.activeEvent||market.forecast).i);paint();break;
     case 'buy':case 'sell':order(a,v);break;
     case 'colors':case 'setColors':
-      colors=v||(colors==='us'?'tw':'us');write('colors',colors);applyPrefs();updateSegments('setColors',colors);
+      colors=v||(colors==='us'?'tw':'us');
+      userOverrodeColorMode=true;
+      saveLocale();applyPrefs();updateSegments('setColors',colors);
       if(market){$('convention').outerHTML=colorButton();paint();if(a==='colors')$('convention').focus({preventScroll:true});}break;
     case 'range':range=+v;updateSegments(a,v);paint();break;
     case 'chart':mode=v;write('chart',mode);updateSegments(a,v);if(market)paint();break;

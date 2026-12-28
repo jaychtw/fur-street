@@ -89,7 +89,7 @@ globalThis.PriceChart = class PriceChart {
     this.period = options.mode === 'kline' ? Math.max(1, Math.round(span/28)) : 0;
     this.series = this.period ? PriceChart.candles(ticks, this.period) : ticks;
     const label = options.zh
-      ? (this.period ? 'K 線' : '價格走勢') + '。按左右方向鍵查看歷史價格。'
+      ? (this.period ? 'K線' : '走勢圖') + '。按左右方向鍵查看歷史價格。'
       : (this.period ? 'Candlesticks' : 'Price chart') + '. Use left and right arrows to inspect prices.';
     this.canvas.setAttribute('aria-label', label);
     this.paint();
@@ -219,7 +219,7 @@ globalThis.PriceChart = class PriceChart {
     }
 
     const baseText = (off > 0 ? '↑ ' : off < 0 ? '↓ ' : '') +
-      (zh ? '基準 ' : 'BASE ') + money(base);
+      (zh ? '平盤價 ' : 'BASE ') + money(base);
     c.font = axis;
     const flag = c.measureText(baseText).width + 8;
     const flagX = x(last) < left+flag+12 ? right-flag-4 : left;
@@ -254,7 +254,7 @@ globalThis.PriceChart = class PriceChart {
     const at = clock(p.t) + (!period && p.t%1 ? (p.t%1).toFixed(2).slice(1) : '');
     const keys = zh ? ['開','高','低','收'] : ['O','H','L','C'];
     const cells = period ? [p.open,p.high,p.low,p.close].map((n,i) => keys[i]+' '+money(n))
-      : [(zh ? '價格  ' : 'Price  ')+money(p.price), (zh ? '庫存  ' : 'Pool   ')+p.stock.toFixed(2)];
+      : [(zh ? '價格  ' : 'Price  ')+money(p.price), (zh ? '市場籌碼  ' : 'Pool   ')+p.stock.toFixed(2)];
     canvas.setAttribute('aria-valuemax', String(data.length));
     canvas.setAttribute('aria-valuenow', String(idx+1));
     canvas.setAttribute('aria-valuetext', [at,...cells].join(', '));
@@ -263,7 +263,7 @@ globalThis.PriceChart = class PriceChart {
     line(sx,top,sx,bottom,cream+'ab',[3,3]);
     line(left,sy,right,sy,cream+'88',[3,3]);
     dot(sx,sy,4.2,cream); dot(sx,sy,2.2,bg);
-    const tw = period ? 156 : 119, th = 68;
+    const tw = period ? 156 : zh ? 141 : 119, th = 68;
     const tx = Math.max(3, Math.min(w-tw-3, sx+tw+16 < right ? sx+13 : sx-tw-13));
     const ty = Math.max(3, Math.min(h-th-3, sy < h/2 ? sy+13 : sy-th-13));
     box(tx-1,ty-1,tw+2,th+2,6,cream+'69');

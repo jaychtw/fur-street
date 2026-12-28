@@ -6,7 +6,37 @@ const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
 
+async function checkLocale(page, zh, colors=zh?'tw':'us') {
+  assert.equal(await page.locator('html').getAttribute('lang'),zh?'zh-TW':'en');
+  assert.match(await page.title(),zh?/毛爾街/:/Fur Street/);
+  assert.equal(await page.locator('#stage [data-do="language"]').textContent(),zh?'EN':'繁');
+  assert.equal(await page.locator('body').getAttribute('data-colors'),colors);
+  if(await page.locator('#lobby').count()) {
+    const heading=await page.locator('.mast h1').textContent();
+    assert.match(heading.replace(/\s/g,''),zh?/毛爾街/:/FurStreet/);
+    if(zh) assert.deepEqual(await page.locator('#vendors .vname').allTextContents(),
+      ['葛大','土仔','邦尼','猴哥','象爺']);
+    return;
+  }
+  if(zh) assert.deepEqual(await page.locator('.ticket button strong').allTextContents(),
+    ['進場 1','加碼 5','歐印','減碼 1','倒貨 5','清倉']);
+  const green='rgb(16, 185, 129)', red='rgb(244, 63, 94)';
+  const movement=await page.locator('body').evaluate(body=>{
+    const css=getComputedStyle(body);
+    return ['--up','--down'].map(prop=>css.getPropertyValue(prop).trim());
+  });
+  assert.deepEqual(movement,colors==='tw'?['#f43f5e','#10b981']:['#10b981','#f43f5e']);
+  const up = await page.locator('#convention [data-move=up]').evaluate(el=>getComputedStyle(el).color);
+  assert.equal(up,colors==='tw'?red:green);
+  if(zh) {
+    assert.equal(await page.locator('#convention').innerText(),colors==='tw'?'台股 (紅漲)':'美股 (綠漲)');
+    assert.deepEqual(await page.locator('.controls [data-do=chart]').allTextContents(),['走勢圖','K線']);
+    assert.ok((await page.innerText('#base')).includes('平盤價'));
+  }
+}
+
 async function exercise(browser, width, height, locale, sandbox) {
+  const zh=locale==='zh-TW', manual=zh?'us':'tw';
   const page = await browser.newPage({ viewport:{width,height},locale,hasTouch:width<800 });
   await page.context().setOffline(true);
   page.setDefaultTimeout(6000);
@@ -32,6 +62,13 @@ async function exercise(browser, width, height, locale, sandbox) {
   });
   const act=(key,v)=>page.locator('[data-do="'+key+'"]'+(v===undefined?'':'[data-v="'+v+'"]')).filter({visible:true}).first().click();
   const step=s=>page.evaluate(x=>window.marketTime(x),s);
+  const capture=async name=>{
+    await page.waitForTimeout(330);
+    const session=await page.context().newCDPSession(page);
+    const {data}=await session.send('Page.captureScreenshot',{format:'webp',quality:68,clip:{x:0,y:0,width,height,scale:width>800?.82:1}});
+    await session.detach();
+    for(const part of data.match(/.{1,7500}/g))console.log('Preview-'+name+'-'+width,part);
+  };
   const layout=async(label)=>{
     const info=await page.evaluate(async()=>{
       await document.fonts.ready;
@@ -62,8 +99,9 @@ async function exercise(browser, width, height, locale, sandbox) {
       }
     });
     await page.locator('#lobby').waitFor();
-    assert.equal(await page.locator('html').getAttribute('lang'),locale==='zh-TW'?'zh-TW':'en');
+    await checkLocale(page,zh);
     await layout('lobby');
+    if(zh) await capture('lobby');
     await act('sound');
     await act('scores');await page.keyboard.press('Escape');
     await act('guide');await page.keyboard.press('Escape');
@@ -75,6 +113,12 @@ async function exercise(browser, width, height, locale, sandbox) {
     await page.locator('[data-kind="pre"][open]').waitFor();
     await step(3.2);
     await layout('floor');
+    await checkLocale(page,zh);
+    if(width>=1024) {
+      // Until the player chooses a convention, prices follow the active language.
+      await act('language');await checkLocale(page,!zh);
+      await act('language');await checkLocale(page,zh);
+    }
     assert.equal(await page.locator('#qty3').innerText(),'2');
     await act('select',1);
     await act('buy',5);
@@ -82,9 +126,11 @@ async function exercise(browser, width, height, locale, sandbox) {
     await act('sell','all');
     assert.equal(await page.locator('#qty1').innerText(),'0');
     await act('range',30);await act('chart','kline');await act('colors');
+    await checkLocale(page,zh,manual);
     await step(15);
     assert.ok(await page.locator('#wire').isEnabled());
     await act('news');
+    if(zh)await capture('market');
     if(width===390)await act('chart','line');
     await page.locator('#plot').focus();await page.keyboard.press('ArrowLeft');
     assert.ok((await page.locator('#plot').getAttribute('aria-valuetext')).length>8);
@@ -106,8 +152,22 @@ async function exercise(browser, width, height, locale, sandbox) {
       await step(3.2);
       assert.equal(await glow(),0,'No stale glow on the new trading floor');
       await act('options');await page.locator('#sheet [data-do=language]').click();
-      await act('close');await layout('locale switch');
+      await layout('settings');await act('close');await layout('locale switch');
+      await checkLocale(page,!zh,manual);
+      // Switch back to the language whose default conflicts with the explicit override.
+      await act('options');await page.locator('#sheet [data-do=language]').click();
+      assert.equal(await page.locator('#sheet [data-do=setColors][aria-pressed=true]').getAttribute('data-v'),manual);
+      await act('close');await checkLocale(page,zh,manual);
       await act('pause');await act('quit');await act('home');
+      await page.reload();await checkLocale(page,zh,manual);
+      if(width===1280) {
+        // Legacy profiles stored an explicit color with no override flag.
+        await page.evaluate(()=>{
+          localStorage.clear();
+          localStorage.setItem('furstreet.1.colors',JSON.stringify('us'));
+        });
+        await page.reload();await checkLocale(page,true,'us');
+      }
     } else {
       await act('select',3);await act('sell','all');
       await step(width===820?295:177); await page.locator('[data-kind="result"][open]').waitFor();

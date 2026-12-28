@@ -343,8 +343,8 @@ html:has(dialog[open]){overflow:hidden}
 .scorelist>div+div{border-top:1px solid var(--hair)}
 .scorelist strong,.stamp span{display:flex;align-items:center;gap:9px;text-align:left}
 .tiny{width:34px}
-.prefs label,.ledger>div,.stamp{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 0;border-bottom:1px solid var(--hair)}
-.prefs label{font-size:16px;min-height:55px}
+.prefs :is(label,.prefgroup),.ledger>div,.stamp{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 0;border-bottom:1px solid var(--hair)}
+.prefs :is(label,.prefgroup){font-size:16px;min-height:55px}
 input[type=checkbox]{height:22px;width:22px;flex:none}
 .paused .avatar{margin:15px auto;width:92px}
 .bellring,.hint,.opentable>div,.newbest,.upgrade{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -371,7 +371,7 @@ input[type=checkbox]{height:22px;width:22px;flex:none}
 .ends button{flex:auto;padding-inline:10px}
 @media(max-width:480px){
   .sheetin{padding:16px}.sheethead{padding-bottom:10px;margin-bottom:9px}
-  .guide,.ledger>div,.upgrade,.prefs label{font-size:14px}
+  .guide,.ledger>div,.upgrade,.prefs :is(label,.prefgroup){font-size:14px}
   .total strong{font-size:31px}.stamp{font-size:17px}.stamp .avatar,.stamp strong{width:50px}
   .stamp strong{font-size:27px}.scorelist>div{font-size:12px}.scorelist strong{gap:4px}.tiny{width:25px}
 }
@@ -394,4 +394,31 @@ input[type=checkbox]{height:22px;width:22px;flex:none}
 @media(max-height:740px) and (max-width:630px){
   #plot{height:150px}.symbol .goods{height:24px;width:28px}#floor{gap:7px}
   .desk button{min-height:45px}.pool{padding-block:4px 0}
+}
+
+/* Chinese labels and display lettering */
+:lang(zh-TW) .mast h1{letter-spacing:.03em;line-height:1.12}
+:lang(zh-TW) .logo{font-family:"Songti TC","Noto Serif CJK TC","Noto Serif TC","PingFang TC",serif;font-weight:900}
+:lang(zh-TW) .mast .logo{-webkit-text-stroke:.045em #fff1c7}
+:lang(zh-TW) .motto{font-family:var(--body);font-style:normal;letter-spacing:.24em}
+:lang(zh-TW) .vname{letter-spacing:.08em}
+:lang(zh-TW) .brand .logo{letter-spacing:.04em}
+:lang(zh-TW) .basis{flex-wrap:wrap;row-gap:3px}
+:lang(zh-TW) .desk strong{letter-spacing:.04em}
+:lang(zh-TW) .newsbadge{letter-spacing:.02em;word-break:keep-all}
+:lang(zh-TW) .newsbadge b{white-space:normal;word-break:keep-all}
+:lang(zh-TW) .controls .seg button{padding-inline:7px}
+#underwater{border:1px solid currentColor;padding:0 5px;font-size:12px;border-radius:4px}
+@media(max-width:480px){
+  :lang(zh-TW) .controls .seg button{padding-inline:5px}
+  :lang(zh-TW) .controls button,:lang(zh-TW) #convention{font-size:13px}
+  :lang(zh-TW) .prefgroup button{padding-inline:6px;font-size:13px}
+  :lang(zh-TW) .prefgroup{gap:4px}
+  :lang(zh-TW) .compact{flex-wrap:wrap}
+  :lang(zh-TW) .newsbadge{padding-inline:5px}
+}
+@media(max-width:380px){
+  :lang(zh-TW) .controls .seg button,:lang(zh-TW) #convention{padding-inline:4px;font-size:12px}
+  :lang(zh-TW) .prefs .prefgroup button{font-size:12px;padding-inline:4px}
+  :lang(zh-TW) .basis{gap:4px 7px}
 }

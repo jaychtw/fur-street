@@ -18,4 +18,13 @@ jobs:
         run: |
           node build.cjs "$RUNNER_TEMP/Fur-Street.html"
           cmp Fur-Street.html "$RUNNER_TEMP/Fur-Street.html"
+      - name: Provide Traditional Chinese glyphs for browser tests
+        run: |
+          if ! fc-list :lang=zh-tw | grep -q .; then
+            cd "$RUNNER_TEMP"
+            apt-get download fonts-noto-cjk
+            dpkg-deb -x fonts-noto-cjk_*.deb fonts
+            mkdir -p "$HOME/.local/share/fonts"
+            cp fonts/usr/share/fonts/opentype/noto/*.ttc "$HOME/.local/share/fonts/"
+          fi
       - run: node tests/browser.cjs Fur-Street.html
