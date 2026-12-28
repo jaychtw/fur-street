@@ -8,11 +8,12 @@ const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
 
 async function exercise(browser, width, height, locale, sandbox) {
   const page = await browser.newPage({ viewport:{width,height},locale,hasTouch:width<800 });
-  page.setDefaultTimeout(4500);
+  await page.context().setOffline(true);
+  page.setDefaultTimeout(6000);
   const errors=[],issues=[];
   page.on('pageerror', err=>errors.push(String(err)));
   page.on('requestfailed', req=>errors.push(req.url().slice(0,60)+' failed'));
-  // Step requestAnimationFrame deterministically while keeping normal DOM timers.
+  // Step the game's frame clock independently of input and browser rendering.
   await page.addInitScript(()=>{
     let frame,clock=0;
     Object.defineProperty(performance,"now",{value:()=>clock});
@@ -22,7 +23,6 @@ async function exercise(browser, width, height, locale, sandbox) {
       return raf(fn);
     };
     window.marketTime=seconds=>{
-      clock=Math.max(clock,performance.now());
       while(seconds>0) {
         const d=Math.min(seconds,1);
         clock+=d*1000; frame(clock);
@@ -32,14 +32,6 @@ async function exercise(browser, width, height, locale, sandbox) {
   });
   const act=(key,v)=>page.locator('[data-do="'+key+'"]'+(v===undefined?'':'[data-v="'+v+'"]')).filter({visible:true}).first().click();
   const step=s=>page.evaluate(x=>window.marketTime(x),s);
-  async function proof(label) {
-    if(!((width===1440&&label==='settlement') || (width===390&&label==='exchange') || (width===320&&label==='exchange') || (width===1024&&label==='lobby')))return;
-    await page.waitForTimeout(320);
-    const session=await page.context().newCDPSession(page);
-    const {data}=await session.send('Page.captureScreenshot',{format:'webp',quality:56,clip:{x:0,y:0,width,height,scale:width>800?.71:1}});
-    await session.detach();
-    for(const chunk of data.match(/.{1,7500}/g))console.log("proof-"+width+"-"+label,chunk);
-  }
   const layout=async(label)=>{
     const info=await page.evaluate(async()=>{
       await document.fonts.ready;
@@ -56,10 +48,24 @@ async function exercise(browser, width, height, locale, sandbox) {
   };
   try {
     await page.goto(url);
+    if(process.argv[2]){
+      const requests=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/^(file|https?):/.test(r.name)).length);
+      assert.equal(requests,0,'The standalone edition must load its own resources');
+    }
+    await page.evaluate(async()=>{
+      const arts=['#scenery','.face'].map(sel=>getComputedStyle(document.querySelector(sel),sel==='.face'?'::before':null).backgroundImage);
+      for(const art of arts){
+        const img=new Image();
+        img.src=art.slice(5,-2);
+        await img.decode();
+        if(img.naturalWidth<1000) throw Error('Missing market artwork');
+      }
+    });
     await page.locator('#lobby').waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),locale==='zh-TW'?'zh-TW':'en');
-    await layout('lobby');await proof('lobby');
+    await layout('lobby');
     await act('sound');
+    await act('scores');await page.keyboard.press('Escape');
     await act('guide');await page.keyboard.press('Escape');
     if(width<781)await page.locator('.minipick [data-v="3"]').click();
     else await act('choose',3);
@@ -78,7 +84,8 @@ async function exercise(browser, width, height, locale, sandbox) {
     await act('range',30);await act('chart','kline');await act('colors');
     await step(15);
     assert.ok(await page.locator('#wire').isEnabled());
-    await act('news');if(width===390)await act('chart','line');await proof('exchange');
+    await act('news');
+    if(width===390)await act('chart','line');
     await page.locator('#plot').focus();await page.keyboard.press('ArrowLeft');
     assert.ok((await page.locator('#plot').getAttribute('aria-valuetext')).length>8);
     await act('pause');const when=await page.innerText('#time');await step(5);
@@ -99,7 +106,7 @@ async function exercise(browser, width, height, locale, sandbox) {
     } else {
       await act('select',3);await act('sell','all');
       await step(width===820?295:177); await page.locator('[data-kind="result"][open]').waitFor();
-      await layout('settlement');await proof('settlement');
+      await layout('settlement');
       assert.ok(await page.locator('#upgrade').isEnabled());
       await page.locator('#upgrade').check();await act('next');await step(3.2);
       assert.match(await page.innerText('.clock'),/2/);
