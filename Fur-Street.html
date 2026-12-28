@@ -1513,7 +1513,9 @@ function begin(next=false) {
     market=new Market(chosen,session);
     speed=1; active=chosen;
   }
-  upgraded=false;phase='pre';countdown=3;lastEvent=null;orderInfo=null;
+  upgraded=false;phase='pre';countdown=3;orderInfo=null;
+  // Force news() to refresh the edge glow, even when a reset clears an active wave.
+  lastEvent=undefined;
   accumulator=0;lastFrame=performance.now();
   buildFloor();modal('pre');window.scrollTo(0,0);
 }

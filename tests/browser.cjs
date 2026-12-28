@@ -52,10 +52,6 @@ async function exercise(browser, width, height, locale, sandbox) {
       const requests=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/^(file|https?):/.test(r.name)).length);
       assert.equal(requests,0,'The standalone edition must load its own resources');
     }
-    if(process.argv[2]){
-      const requests=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/^(file|https?):/.test(r.name)).length);
-      assert.equal(requests,0,'The standalone edition must load its own resources');
-    }
     await page.evaluate(async()=>{
       const arts=['#scenery','.face'].map(sel=>getComputedStyle(document.querySelector(sel),sel==='.face'?'::before':null).backgroundImage);
       for(const art of arts){
@@ -103,7 +99,12 @@ async function exercise(browser, width, height, locale, sandbox) {
       await act('event','surplus');await step(1);
       await page.locator('#vol').fill('1.5');
       assert.equal(await page.innerText('#volval'),'1.50×');
-      await act('reset');await act('start');await step(3.2);
+      const glow=()=>page.locator('#edge').evaluate(el=>Number(el.style.opacity));
+      assert.ok(await glow()>0,'A harvest lights the edge of the screen');
+      await act('reset');await act('start');
+      assert.equal(await glow(),0,'Reset clears the last event at the opening bell');
+      await step(3.2);
+      assert.equal(await glow(),0,'No stale glow on the new trading floor');
       await act('options');await page.locator('#sheet [data-do=language]').click();
       await act('close');await layout('locale switch');
       await act('pause');await act('quit');await act('home');
